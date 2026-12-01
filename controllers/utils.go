@@ -257,7 +257,15 @@ func updateConfigMap(client client.Client, logger logr.Logger, cmName string, na
 // GetImageForComponent retrieves the Docker image for a specified component.
 // It uses the OpenShift client to fetch the cluster version and then loads the release info.
 // It searches for the componentName in the release info and returns the corresponding Docker image.
+// A component can be overridden with the RELATED_IMAGE_<COMPONENT> environment variable
+// (dashes replaced by underscores, upper case), e.g. RELATED_IMAGE_RHEL_COREOS_EXTENSIONS.
+// This allows testing component content that the payload does not carry yet, such as
+// el10-built extension RPMs for RHCOS 5.0 while the payload still ships the el9 set.
 func GetImageForComponent(componentName string, client client.Client) (string, error) {
+	if override := os.Getenv("RELATED_IMAGE_" + strings.ToUpper(strings.ReplaceAll(componentName, "-", "_"))); override != "" {
+		return override, nil
+	}
+
 	// Fetch the cluster version
 	// FIXME: Look into having a single util function to return the ClusterVersion
 	clusterVersion := &configv1.ClusterVersion{}
